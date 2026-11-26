@@ -3,27 +3,27 @@
 **Your Workplace & AI Agents, in the Terminal.**  
 [bitefoundry.dev](https://bitefoundry.dev) · [StackBite](https://bitefoundry.dev/stackbite) · [npm (@bitefoundry)](https://www.npmjs.com/org/bitefoundry) · [hello@bitefoundry.dev](mailto:hello@bitefoundry.dev)
 
-BiteFoundry builds a pure-Rust enterprise terminal & AI agent platform: **StackBite** (multi-agent terminal workspace for persistent Rooms, Seats, and remote Linux capsules) paired with **seven standalone Rust CLI / TUI / HTTP / MCP apps** (~17–27 MiB each, ~160 MiB combined, 155+ MCP tools, local SQLite FTS5 offline search, 2,503 passing Rust tests).
+BiteFoundry builds lightweight terminal clients, Model Context Protocol (MCP) servers, and multi-agent workspace software for engineering teams: **StackBite** (multi-agent terminal workspace for persistent Rooms, Seats, and remote Linux capsules) paired with **seven standalone Rust CLI / TUI / HTTP / MCP apps** (~17.7–27.1 MiB each, ~160 MiB combined, 155+ MCP tools, local SQLite FTS5 offline search).
 
 ---
 
-## Control Plane · [StackBite 0.8.0](https://github.com/BiteFoundry/stackbite)
+## Control Plane · [StackBite v0.8.0](https://github.com/BiteFoundry/stackbite)
 
 Coordinate Claude Code, Codex, Cursor, OpenCode, AGY, and Grok across persistent Rooms, split panes, bounded Files previews, and verified Linux SSH runtime capsules.
 
-`sh
+```sh
 npm install --global stackbite@latest && stackbite setup
-`
+```
 
 ![StackBite v0.8.0 TUI Demo](https://raw.githubusercontent.com/BiteFoundry/stackbite/main/assets/demo.gif)
 
 ---
 
-## Seven Standalone Rust Enterprise Apps (TUI · --json CLI · Local HTTP · MCP)
+## Seven Standalone Rust Workplace Apps (TUI · --json CLI · Local HTTP · MCP)
 
-`sh
+```sh
 npm i -g @bitefoundry/teams @bitefoundry/outlook @bitefoundry/onenote @bitefoundry/sharepoint @bitefoundry/atlassian @bitefoundry/notion @bitefoundry/obsidian
-`
+```
 
 | App | Package | MCP Tools | Preview |
 | :--- | :--- | :---: | :--- |
@@ -37,4 +37,4 @@ npm i -g @bitefoundry/teams @bitefoundry/outlook @bitefoundry/onenote @bitefound
 
 ---
 
-*Built in Rust & Ratatui · MIT-licensed open-source clients · Contact: [hello@bitefoundry.dev](mailto:hello@bitefoundry.dev)*
+*© 2026 BiteFoundry · Suwon, South Korea · [About](https://bitefoundry.dev/about) · [Privacy](https://bitefoundry.dev/privacy) · [Terms](https://bitefoundry.dev/terms) · [hello@bitefoundry.dev](mailto:hello@bitefoundry.dev)*
