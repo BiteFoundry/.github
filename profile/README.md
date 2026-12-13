@@ -3,11 +3,11 @@
 **Your Workplace & AI Agents, in the Terminal.**  
 [bitefoundry.dev](https://bitefoundry.dev) · [StackBite](https://bitefoundry.dev/stackbite) · [Homebrew Tap](https://github.com/BiteFoundry/homebrew-tap) · [npm (@bitefoundry)](https://www.npmjs.com/org/bitefoundry) · [hello@bitefoundry.dev](mailto:hello@bitefoundry.dev)
 
-BiteFoundry builds lightweight terminal clients, Model Context Protocol (MCP) servers, and multi-agent workspace software for engineering teams: **StackBite** (multi-agent terminal workspace for persistent Rooms, Seats, and remote Linux capsules) paired with **ten standalone Rust CLI / TUI / HTTP / MCP apps** (`5.4–13.9 MiB` each, `~107 MiB` combined, **253+ MCP tools** over both stdio and stateless Streamable HTTP `POST /mcp`, **3,526 passing Rust tests**, local SQLite WAL + FTS5 offline search, and borderless Modern TUI v2 powered by [`bitefoundry-kit`](https://github.com/BiteFoundry/bitefoundry-kit)).
+BiteFoundry builds lightweight terminal clients, Model Context Protocol (MCP) servers, and multi-agent workspace software for engineering teams: **StackBite** (multi-agent terminal workspace for persistent Rooms, Seats, and remote Linux capsules) paired with **twelve standalone Rust CLI / TUI / HTTP / MCP apps** (`5.4–13.9 MiB` each, `~127 MiB` combined, **315+ MCP tools** over both stdio and stateless Streamable HTTP `POST /mcp`, **4,077 passing Rust tests**, local SQLite WAL + FTS5 offline search, and borderless Modern TUI v2 + WYSIWYG pixel canvas powered by [`bitefoundry-kit`](https://github.com/BiteFoundry/bitefoundry-kit) and [`bitefoundry-ooxml`](https://github.com/BiteFoundry/bitefoundry-ooxml)).
 
 ---
 
-## Control Plane · [StackBite v0.8.0](https://github.com/BiteFoundry/stackbite)
+## Control Plane · [StackBite v0.8.2](https://github.com/BiteFoundry/stackbite)
 
 Coordinate Claude Code, Codex, Cursor, OpenCode, AGY, and Grok across persistent Rooms, split panes, bounded Files previews, and verified Linux SSH runtime capsules.
 
@@ -15,18 +15,18 @@ Coordinate Claude Code, Codex, Cursor, OpenCode, AGY, and Grok across persistent
 npm install --global stackbite@latest && stackbite setup
 ```
 
-![StackBite v0.8.0 TUI Demo](https://raw.githubusercontent.com/BiteFoundry/stackbite/main/assets/demo.gif)
+![StackBite v0.8.2 TUI Demo](https://raw.githubusercontent.com/BiteFoundry/stackbite/main/assets/demo.gif)
 
 ---
 
-## Ten Standalone Rust Workplace Apps (TUI · --json CLI · HTTP + POST /mcp · stdio MCP)
+## Twelve Standalone Rust Workplace Apps (TUI · --json CLI · HTTP + POST /mcp · stdio MCP)
 
 ```sh
 # npm (Windows, macOS, Linux)
-npm i -g @bitefoundry/teams @bitefoundry/outlook @bitefoundry/onenote @bitefoundry/sharepoint @bitefoundry/atlassian @bitefoundry/notion @bitefoundry/obsidian @bitefoundry/gdocs @bitefoundry/linear @bitefoundry/workstack
+npm i -g @bitefoundry/teams @bitefoundry/outlook @bitefoundry/onenote @bitefoundry/sharepoint @bitefoundry/atlassian @bitefoundry/notion @bitefoundry/obsidian @bitefoundry/gdocs @bitefoundry/linear @bitefoundry/workstack @bitefoundry/xlsx @bitefoundry/docx
 
 # Homebrew (macOS & Linux)
-brew install bitefoundry/tap/teams bitefoundry/tap/outlook bitefoundry/tap/onenote bitefoundry/tap/sharepoint bitefoundry/tap/atlassian bitefoundry/tap/notion bitefoundry/tap/obsidian bitefoundry/tap/gdocs bitefoundry/tap/linear bitefoundry/tap/workstack
+brew install bitefoundry/tap/teams bitefoundry/tap/outlook bitefoundry/tap/onenote bitefoundry/tap/sharepoint bitefoundry/tap/atlassian bitefoundry/tap/notion bitefoundry/tap/obsidian bitefoundry/tap/gdocs bitefoundry/tap/linear bitefoundry/tap/workstack bitefoundry/tap/xlsx bitefoundry/tap/docx
 
 # Zero-Node Installers (SHA-256 verified)
 curl -fsSL https://bitefoundry.dev/i | sh -s all
@@ -35,16 +35,18 @@ curl -fsSL https://bitefoundry.dev/i | sh -s all
 
 | App | Package | Latest | MCP Tools (stdio & HTTP `/mcp`) | Preview |
 | :--- | :--- | :---: | :---: | :--- |
-| **[Teams](https://github.com/BiteFoundry/teams)** | `@bitefoundry/teams` | `v0.14.0` | 16 (Glama Grade A) | <img src="https://raw.githubusercontent.com/BiteFoundry/teams/master/assets/demo.gif" width="320" alt="Teams TUI Demo" /> |
-| **[Outlook](https://github.com/BiteFoundry/outlook)** | `@bitefoundry/outlook` | `v0.8.0` | 26 | <img src="https://raw.githubusercontent.com/BiteFoundry/outlook/master/assets/demo.gif" width="320" alt="Outlook TUI Demo" /> |
-| **[OneNote](https://github.com/BiteFoundry/onenote)** | `@bitefoundry/onenote` | `v0.8.0` | 18 (20 on Win) | <img src="https://raw.githubusercontent.com/BiteFoundry/onenote/master/assets/demo.gif" width="320" alt="OneNote TUI Demo" /> |
-| **[SharePoint & OneDrive](https://github.com/BiteFoundry/sharepoint)** | `@bitefoundry/sharepoint` | `v0.8.0` | 20 | <img src="https://raw.githubusercontent.com/BiteFoundry/sharepoint/master/assets/demo.gif" width="320" alt="SharePoint TUI Demo" /> |
-| **[Jira & Confluence](https://github.com/BiteFoundry/atlassian)** | `@bitefoundry/atlassian` | `v0.12.0` | 37 (15 `--read-only`) | <img src="https://raw.githubusercontent.com/BiteFoundry/atlassian/master/assets/demo.gif" width="320" alt="Atlassian TUI Demo" /> |
-| **[Notion](https://github.com/BiteFoundry/notion)** | `@bitefoundry/notion` | `v0.8.0` | 22 | <img src="https://raw.githubusercontent.com/BiteFoundry/notion/master/assets/demo.gif" width="320" alt="Notion TUI Demo" /> |
-| **[Obsidian](https://github.com/BiteFoundry/obsidian)** | `@bitefoundry/obsidian` | `v0.8.0` | 21 (O(1) 16k vaults) | <img src="https://raw.githubusercontent.com/BiteFoundry/obsidian/master/assets/demo.gif" width="320" alt="Obsidian TUI Demo" /> |
-| **[Google Docs](https://github.com/BiteFoundry/google)** | `@bitefoundry/gdocs` | `v0.4.0` | 11 (zero-login URLs) | <img src="https://bitefoundry.dev/assets/demos/gdocs.gif" width="320" alt="Google Docs TUI Demo" /> |
-| **[Linear](https://github.com/BiteFoundry/linear)** | `@bitefoundry/linear` | `v0.6.0` | 61 (31 `--read-only`) | <img src="https://bitefoundry.dev/assets/demos/linear.gif" width="320" alt="Linear TUI Demo" /> |
-| **[WorkStack](https://github.com/BiteFoundry/workstack)** | `@bitefoundry/workstack` | `v0.4.0` | 21 (9 `--read-only`) | <img src="https://bitefoundry.dev/assets/demos/workstack.gif" width="320" alt="WorkStack TUI Demo" /> |
+| **[Teams](https://github.com/BiteFoundry/teams)** | `@bitefoundry/teams` | `v0.14.1` | 16 (Glama Grade A) | <img src="https://raw.githubusercontent.com/BiteFoundry/teams/master/assets/demo.gif" width="320" alt="Teams TUI Demo" /> |
+| **[Outlook](https://github.com/BiteFoundry/outlook)** | `@bitefoundry/outlook` | `v0.9.0` | 26 | <img src="https://raw.githubusercontent.com/BiteFoundry/outlook/master/assets/demo.gif" width="320" alt="Outlook TUI Demo" /> |
+| **[OneNote](https://github.com/BiteFoundry/onenote)** | `@bitefoundry/onenote` | `v0.8.1` | 18 (20 on Win) | <img src="https://raw.githubusercontent.com/BiteFoundry/onenote/master/assets/demo.gif" width="320" alt="OneNote TUI Demo" /> |
+| **[SharePoint & OneDrive](https://github.com/BiteFoundry/sharepoint)** | `@bitefoundry/sharepoint` | `v0.8.1` | 20 | <img src="https://raw.githubusercontent.com/BiteFoundry/sharepoint/master/assets/demo.gif" width="320" alt="SharePoint TUI Demo" /> |
+| **[Jira & Confluence](https://github.com/BiteFoundry/atlassian)** | `@bitefoundry/atlassian` | `v0.12.1` | 37 (15 `--read-only`) | <img src="https://raw.githubusercontent.com/BiteFoundry/atlassian/master/assets/demo.gif" width="320" alt="Atlassian TUI Demo" /> |
+| **[Notion](https://github.com/BiteFoundry/notion)** | `@bitefoundry/notion` | `v0.8.1` | 22 | <img src="https://raw.githubusercontent.com/BiteFoundry/notion/master/assets/demo.gif" width="320" alt="Notion TUI Demo" /> |
+| **[Obsidian](https://github.com/BiteFoundry/obsidian)** | `@bitefoundry/obsidian` | `v0.9.0` | 21 (O(1) 16k vaults) | <img src="https://raw.githubusercontent.com/BiteFoundry/obsidian/master/assets/demo.gif" width="320" alt="Obsidian TUI Demo" /> |
+| **[Google Docs](https://github.com/BiteFoundry/google)** | `@bitefoundry/gdocs` | `v0.4.1` | 11 (zero-login URLs) | <img src="https://bitefoundry.dev/assets/demos/gdocs.gif" width="320" alt="Google Docs TUI Demo" /> |
+| **[Linear](https://github.com/BiteFoundry/linear)** | `@bitefoundry/linear` | `v0.6.1` | 61 (31 `--read-only`) | <img src="https://bitefoundry.dev/assets/demos/linear.gif" width="320" alt="Linear TUI Demo" /> |
+| **[WorkStack](https://github.com/BiteFoundry/workstack)** | `@bitefoundry/workstack` | `v0.4.1` | 21 (9 `--read-only`) | <img src="https://bitefoundry.dev/assets/demos/workstack.gif" width="320" alt="WorkStack TUI Demo" /> |
+| **[Spreadsheets (.xlsx)](https://github.com/BiteFoundry/xlsx)** | `@bitefoundry/xlsx` | `v0.1.1` | 4 (IronCalc engine) | <img src="https://bitefoundry.dev/assets/demos/xlsx.gif" width="320" alt="XLSX TUI Demo" /> |
+| **[Documents (.docx)](https://github.com/BiteFoundry/docx)** | `@bitefoundry/docx` | `v0.14.0` | 58 (WYSIWYG canvas) | <img src="https://bitefoundry.dev/assets/demos/docx.gif" width="320" alt="DOCX TUI Demo" /> |
 
 ---
 
