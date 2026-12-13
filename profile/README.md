@@ -3,7 +3,7 @@
 **Your Workplace & AI Agents, in the Terminal.**  
 [bitefoundry.dev](https://bitefoundry.dev) · [StackBite](https://bitefoundry.dev/stackbite) · [Homebrew Tap](https://github.com/BiteFoundry/homebrew-tap) · [npm (@bitefoundry)](https://www.npmjs.com/org/bitefoundry) · [hello@bitefoundry.dev](mailto:hello@bitefoundry.dev)
 
-BiteFoundry builds lightweight terminal clients, Model Context Protocol (MCP) servers, and multi-agent workspace software for engineering teams: **StackBite** (multi-agent terminal workspace for persistent Rooms, Seats, and remote Linux capsules) paired with **twelve standalone Rust CLI / TUI / HTTP / MCP apps** (`5.4–13.9 MiB` each, `~127 MiB` combined, **315+ MCP tools** over both stdio and stateless Streamable HTTP `POST /mcp`, **4,077 passing Rust tests**, local SQLite WAL + FTS5 offline search, and borderless Modern TUI v2 + WYSIWYG pixel canvas powered by [`bitefoundry-kit`](https://github.com/BiteFoundry/bitefoundry-kit) and [`bitefoundry-ooxml`](https://github.com/BiteFoundry/bitefoundry-ooxml)).
+BiteFoundry builds lightweight terminal clients, Model Context Protocol (MCP) servers, and multi-agent workspace software for engineering teams: **StackBite** (multi-agent terminal workspace for persistent Rooms, Seats, and remote Linux capsules) paired with **twelve standalone Rust CLI / TUI / HTTP / MCP apps** (`5.4–15.1 MiB` each, `~128 MiB` combined, **315+ MCP tools** over both stdio and stateless Streamable HTTP `POST /mcp`, **4,201 passing Rust tests**, local SQLite WAL + FTS5 offline search, and borderless Modern TUI v2 + HiDPI pixel-rendered document studio powered by [`bitefoundry-kit`](https://github.com/BiteFoundry/bitefoundry-kit) and [`bitefoundry-ooxml`](https://github.com/BiteFoundry/bitefoundry-ooxml)).
 
 ---
 
@@ -46,7 +46,7 @@ curl -fsSL https://bitefoundry.dev/i | sh -s all
 | **[Linear](https://github.com/BiteFoundry/linear)** | `@bitefoundry/linear` | `v0.6.1` | 61 (31 `--read-only`) | <img src="https://bitefoundry.dev/assets/demos/linear.gif" width="320" alt="Linear TUI Demo" /> |
 | **[WorkStack](https://github.com/BiteFoundry/workstack)** | `@bitefoundry/workstack` | `v0.4.1` | 21 (9 `--read-only`) | <img src="https://bitefoundry.dev/assets/demos/workstack.gif" width="320" alt="WorkStack TUI Demo" /> |
 | **[Spreadsheets (.xlsx)](https://github.com/BiteFoundry/xlsx)** | `@bitefoundry/xlsx` | `v0.1.1` | 4 (IronCalc engine) | <img src="https://bitefoundry.dev/assets/demos/xlsx.gif" width="320" alt="XLSX TUI Demo" /> |
-| **[Documents (.docx)](https://github.com/BiteFoundry/docx)** | `@bitefoundry/docx` | `v0.14.0` | 58 (WYSIWYG canvas) | <img src="https://bitefoundry.dev/assets/demos/docx.gif" width="320" alt="DOCX TUI Demo" /> |
+| **[Documents (.docx)](https://github.com/BiteFoundry/docx)** | `@bitefoundry/docx` | `v0.16.1` | 58 (HiDPI Pixel Studio) | <img src="https://bitefoundry.dev/assets/demos/docx.gif?v=20261213-2" width="320" alt="DOCX HiDPI Pixel Studio Demo" /> |
 
 ---
 
