@@ -124,7 +124,7 @@ jobs:
     if: ${{ inputs.run-ci }}
     permissions:
       contents: read
-    uses: ./.github/workflows/reusable-rust-ci.yml
+    uses: BiteFoundry/.github/.github/workflows/reusable-rust-ci.yml@9af072262b5b4b2683aeaaaa3f873f559e02584a # v1.0.0
     with:
       workspace: ${{ inputs.workspace }}
       check-no-default-features: ${{ inputs.check-no-default-features }}
