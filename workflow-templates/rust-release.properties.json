@@ -1,0 +1,11 @@
+{
+  "name": "Rust 6-Platform Release",
+  "description": "Fast 6-platform Rust release workflow using BiteFoundry/.github reusable-rust-release (per-OS LTO, Apple Silicon macOS x64 cross-build + Rosetta smoke, GLIBC 2.28 zigbuild, npm Trusted Publishing, and provenance attestations).",
+  "categories": [
+    "Rust",
+    "Deployment"
+  ],
+  "filePatterns": [
+    "Cargo.toml$"
+  ]
+}

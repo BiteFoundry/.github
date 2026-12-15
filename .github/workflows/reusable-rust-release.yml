@@ -1,0 +1,586 @@
+name: Reusable Rust 6-Platform Release
+
+on:
+  workflow_call:
+    inputs:
+      binary:
+        description: Executable name without extension (e.g. docx, teams, gdocs)
+        type: string
+        required: true
+      cargo-package:
+        description: Optional Cargo -p package name when building from a workspace (e.g. gdocs-cli)
+        type: string
+        default: ""
+      package-prefix:
+        description: Prefix for npm platform directories under npm/ (defaults to binary)
+        type: string
+        default: ""
+      root-npm-dir:
+        description: Directory containing the root npm package.json
+        type: string
+        default: "."
+      copy-readme-to-root-npm:
+        description: Copy root README.md and LICENSE into root-npm-dir before publishing
+        type: boolean
+        default: false
+      release-summary:
+        description: Optional one-line intro prepended to release notes
+        type: string
+        default: ""
+      run-ci:
+        description: Run the shared Reusable Rust CI gate in parallel before publish/release
+        type: boolean
+        default: true
+      workspace:
+        description: Pass --workspace to Reusable Rust CI
+        type: boolean
+        default: false
+      check-no-default-features:
+        description: Also check/clippy --no-default-features in Reusable Rust CI
+        type: boolean
+        default: true
+      ci-profile:
+        description: Cargo profile for Reusable Rust CI (ci or dev)
+        type: string
+        default: ci
+      post-check:
+        description: Optional Reusable Rust CI post-check (none, sync-version, sync-catalog)
+        type: string
+        default: sync-version
+      linux-libc:
+        description: Linux target libc (gnu for GLIBC via cargo-zigbuild, or musl)
+        type: string
+        default: gnu
+      glibc-version:
+        description: Target GLIBC ceiling when linux-libc is gnu (e.g. 2.28)
+        type: string
+        default: "2.28"
+      macos-deployment-target:
+        description: Minimum macOS version for Mach-O builds (e.g. 11.0 or 13.0)
+        type: string
+        default: "11.0"
+      macos-x64-runner:
+        description: Runner for x86_64-apple-darwin (macos-15 cross-build + Rosetta, or macos-15-intel native)
+        type: string
+        default: macos-15
+      run-rosetta-smoke:
+        description: Run arch -x86_64 --version/--help smoke when cross-building macOS x64 on Apple Silicon
+        type: boolean
+        default: true
+      lto-windows:
+        description: CARGO_PROFILE_RELEASE_LTO override for Windows builds (thin, fat, or off)
+        type: string
+        default: thin
+      lto-linux:
+        description: CARGO_PROFILE_RELEASE_LTO override for Linux builds (thin, fat, or off)
+        type: string
+        default: thin
+      lto-macos:
+        description: CARGO_PROFILE_RELEASE_LTO override for macOS builds (thin, fat, or off)
+        type: string
+        default: fat
+      use-cargo-auditable:
+        description: Build with cargo-auditable (embeds dependency tree metadata)
+        type: boolean
+        default: true
+      run-sync-version:
+        description: Verify version alignment via scripts/sync-version.mjs --check
+        type: boolean
+        default: true
+      run-verify-glibc:
+        description: Verify ELF GLIBC ceiling via scripts/verify-glibc.mjs (gnu only)
+        type: boolean
+        default: true
+      run-linux-container-smoke:
+        description: Smoke-test x86_64 Linux binary inside almalinux:8 container
+        type: boolean
+        default: true
+      include-raw-windows-exe:
+        description: Also attach raw <binary>.exe and LICENSE alongside the Windows x64 zip
+        type: boolean
+        default: true
+      publish-npm:
+        description: Publish 6 platform packages + root package via npm Trusted Publishing on v* tags
+        type: boolean
+        default: true
+      publish-release:
+        description: Create a GitHub Release with SHA256SUMS.txt on v* tags
+        type: boolean
+        default: true
+      attest-provenance:
+        description: Publish GitHub build provenance attestations for release assets
+        type: boolean
+        default: true
+
+permissions: {}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  ci:
+    name: CI Gate
+    if: ${{ inputs.run-ci }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/reusable-rust-ci.yml
+    with:
+      workspace: ${{ inputs.workspace }}
+      check-no-default-features: ${{ inputs.check-no-default-features }}
+      profile: ${{ inputs.ci-profile }}
+      post-check: ${{ inputs.post-check }}
+
+  build:
+    name: build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            plat: win32-x64
+            archive: zip
+            lto: ${{ inputs.lto-windows == 'fat' && 'fat' || (inputs.lto-windows == 'off' && 'off' || 'thin') }}
+          - target: aarch64-pc-windows-msvc
+            os: windows-latest
+            plat: win32-arm64
+            archive: zip
+            lto: ${{ inputs.lto-windows == 'fat' && 'fat' || (inputs.lto-windows == 'off' && 'off' || 'thin') }}
+          - target: x86_64-apple-darwin
+            os: ${{ inputs.macos-x64-runner == 'macos-15-intel' && 'macos-15-intel' || 'macos-15' }}
+            plat: darwin-x64
+            archive: tar.gz
+            lto: ${{ inputs.lto-macos == 'thin' && 'thin' || (inputs.lto-macos == 'off' && 'off' || 'fat') }}
+          - target: aarch64-apple-darwin
+            os: macos-15
+            plat: darwin-arm64
+            archive: tar.gz
+            lto: ${{ inputs.lto-macos == 'thin' && 'thin' || (inputs.lto-macos == 'off' && 'off' || 'fat') }}
+          - target: ${{ inputs.linux-libc == 'musl' && 'x86_64-unknown-linux-musl' || 'x86_64-unknown-linux-gnu' }}
+            os: ubuntu-24.04
+            plat: linux-x64
+            archive: tar.gz
+            lto: ${{ inputs.lto-linux == 'fat' && 'fat' || (inputs.lto-linux == 'off' && 'off' || 'thin') }}
+          - target: ${{ inputs.linux-libc == 'musl' && 'aarch64-unknown-linux-musl' || 'aarch64-unknown-linux-gnu' }}
+            os: ubuntu-24.04
+            plat: linux-arm64
+            archive: tar.gz
+            lto: ${{ inputs.lto-linux == 'fat' && 'fat' || (inputs.lto-linux == 'off' && 'off' || 'thin') }}
+    env:
+      MATRIX_TARGET: ${{ matrix.target }}
+      MATRIX_PLAT: ${{ matrix.plat }}
+      MATRIX_ARCHIVE: ${{ matrix.archive }}
+      CARGO_PROFILE_RELEASE_LTO: ${{ matrix.lto }}
+      INPUT_BINARY: ${{ inputs.binary }}
+      INPUT_CARGO_PACKAGE: ${{ inputs.cargo-package }}
+      INPUT_PACKAGE_PREFIX: ${{ inputs.package-prefix }}
+      INPUT_ROOT_NPM_DIR: ${{ inputs.root-npm-dir }}
+      INPUT_LINUX_LIBC: ${{ inputs.linux-libc }}
+      INPUT_GLIBC_VERSION: ${{ inputs.glibc-version }}
+      INPUT_USE_AUDITABLE: ${{ inputs.use-cargo-auditable }}
+      INPUT_RUN_VERIFY_GLIBC: ${{ inputs.run-verify-glibc }}
+      INPUT_RUN_ROSETTA_SMOKE: ${{ inputs.run-rosetta-smoke }}
+      INPUT_INCLUDE_RAW_EXE: ${{ inputs.include-raw-windows-exe }}
+      INPUT_PUBLISH_NPM: ${{ inputs.publish-npm }}
+      MACOSX_DEPLOYMENT_TARGET: ${{ inputs.macos-deployment-target }}
+
+    steps:
+      - name: Validate workflow inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! [[ "${INPUT_BINARY}" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then
+            echo "invalid binary input: ${INPUT_BINARY}" >&2
+            exit 1
+          fi
+          prefix="${INPUT_PACKAGE_PREFIX:-${INPUT_BINARY}}"
+          if ! [[ "${prefix}" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then
+            echo "invalid package-prefix input: ${prefix}" >&2
+            exit 1
+          fi
+          if [ -n "${INPUT_CARGO_PACKAGE}" ] && ! [[ "${INPUT_CARGO_PACKAGE}" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]; then
+            echo "invalid cargo-package input: ${INPUT_CARGO_PACKAGE}" >&2
+            exit 1
+          fi
+          if [ "${INPUT_LINUX_LIBC}" != "gnu" ] && [ "${INPUT_LINUX_LIBC}" != "musl" ]; then
+            echo "linux-libc must be gnu or musl" >&2
+            exit 1
+          fi
+          if ! [[ "${INPUT_GLIBC_VERSION}" =~ ^[0-9]+\.[0-9]+$ ]]; then
+            echo "invalid glibc-version: ${INPUT_GLIBC_VERSION}" >&2
+            exit 1
+          fi
+          if ! [[ "${MACOSX_DEPLOYMENT_TARGET}" =~ ^[0-9]+\.[0-9]+$ ]]; then
+            echo "invalid macos-deployment-target: ${MACOSX_DEPLOYMENT_TARGET}" >&2
+            exit 1
+          fi
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+          package-manager-cache: false
+
+      - name: Install Rust toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install --no-self-update
+          rustup target add "${MATRIX_TARGET}"
+
+      - name: Install Zig (for Linux cross-builds)
+        if: ${{ runner.os == 'Linux' }}
+        uses: mlugg/setup-zig@53fc45b17fe98b52f92ee5ea08ff48a85a3e7eb7 # v1
+        with:
+          version: 0.13.0
+          use-cache: false
+
+      - name: Install cargo-zigbuild
+        if: ${{ runner.os == 'Linux' }}
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        with:
+          tool: cargo-zigbuild
+
+      - name: Install cargo-auditable
+        if: ${{ inputs.use-cargo-auditable }}
+        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        with:
+          tool: cargo-auditable
+
+      - name: Cache Rust build # zizmor: ignore[cache-poisoning] - called from tag-only release workflows and dry-run dispatches
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          key: ${{ matrix.target }}-lto-${{ matrix.lto }}
+
+      - name: Build release binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          pkg_args=()
+          if [ -n "${INPUT_CARGO_PACKAGE}" ]; then
+            pkg_args=(-p "${INPUT_CARGO_PACKAGE}")
+          fi
+          prefix_cmd=(cargo)
+          if [ "${INPUT_USE_AUDITABLE}" = "true" ]; then
+            prefix_cmd=(cargo auditable)
+          fi
+          if [ "$(uname -s)" = "Darwin" ]; then
+            export SDKROOT
+            SDKROOT="$(xcrun --show-sdk-path)"
+            ulimit -n 4096 || true
+          fi
+          if [ "$(uname -s)" = "Linux" ]; then
+            target_arg="${MATRIX_TARGET}"
+            if [ "${INPUT_LINUX_LIBC}" = "gnu" ]; then
+              target_arg="${MATRIX_TARGET}.${INPUT_GLIBC_VERSION}"
+            fi
+            "${prefix_cmd[@]}" zigbuild --release --locked "${pkg_args[@]}" --target "${target_arg}"
+          else
+            "${prefix_cmd[@]}" build --release --locked "${pkg_args[@]}" --target "${MATRIX_TARGET}"
+          fi
+
+      - name: Verify Linux GLIBC ceiling
+        if: ${{ runner.os == 'Linux' && inputs.linux-libc == 'gnu' && inputs.run-verify-glibc }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/verify-glibc.mjs "target/${MATRIX_TARGET}/release/${INPUT_BINARY}" --max "${INPUT_GLIBC_VERSION}"
+
+      - name: Smoke test Linux x86_64 binary on AlmaLinux 8
+        if: ${{ runner.os == 'Linux' && inputs.run-linux-container-smoke && matrix.plat == 'linux-x64' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm -v "${PWD}/target/${MATRIX_TARGET}/release:/work:ro" almalinux:8 "/work/${INPUT_BINARY}" --version
+          docker run --rm -v "${PWD}/target/${MATRIX_TARGET}/release:/work:ro" almalinux:8 "/work/${INPUT_BINARY}" --help >/dev/null
+
+      - name: Verify Mach-O arch, min OS, and smoke test on macOS
+        if: ${{ runner.os == 'macOS' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="target/${MATRIX_TARGET}/release/${INPUT_BINARY}"
+          want_arch="arm64"
+          if [ "${MATRIX_TARGET}" = "x86_64-apple-darwin" ]; then
+            want_arch="x86_64"
+          fi
+          archs="$(lipo -archs "${bin}")"
+          echo "Mach-O archs: ${archs}"
+          if [[ " ${archs} " != *" ${want_arch} "* ]]; then
+            echo "expected Mach-O arch ${want_arch}, got ${archs}" >&2
+            exit 1
+          fi
+          minos="$(otool -l "${bin}" | awk '/cmd LC_BUILD_VERSION/,/ntools/ { if ($1 == "minos") { print $2; exit } }')"
+          if [ -n "${minos}" ]; then
+            echo "Mach-O minos: ${minos} (ceiling ${MACOSX_DEPLOYMENT_TARGET})"
+            node -e '
+              const parse = s => s.split(".").map(Number).concat([0, 0, 0]).slice(0, 3);
+              const a = parse(process.argv[1]), b = parse(process.argv[2]);
+              for (let i = 0; i < 3; i++) {
+                if (a[i] !== b[i]) process.exit(a[i] > b[i] ? 1 : 0);
+              }
+            ' "${minos}" "${MACOSX_DEPLOYMENT_TARGET}"
+          fi
+          host_arch="$(uname -m)"
+          if [ "${host_arch}" = "${want_arch}" ]; then
+            echo "native_host=true (${host_arch})"
+            "${bin}" --version
+            "${bin}" --help >/dev/null
+          elif [ "${want_arch}" = "x86_64" ] && [ "${INPUT_RUN_ROSETTA_SMOKE}" = "true" ]; then
+            echo "translated_host=true (Rosetta 2 on ${host_arch})"
+            arch -x86_64 "${bin}" --version
+            arch -x86_64 "${bin}" --help >/dev/null
+          else
+            echo "cross_compiled_smoke=skipped (host=${host_arch}, target=${want_arch})"
+          fi
+
+      - name: Smoke test native Windows x64 binary
+        if: ${{ runner.os == 'Windows' && matrix.plat == 'win32-x64' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin="target/${MATRIX_TARGET}/release/${INPUT_BINARY}.exe"
+          "./${bin}" --version
+          "./${bin}" --help >/dev/null
+
+      - name: Stage binary into npm package
+        if: ${{ inputs.publish-npm }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/build-npm.mjs --target "${MATRIX_TARGET}"
+          prefix="${INPUT_PACKAGE_PREFIX:-${INPUT_BINARY}}"
+          mkdir -p staging
+          cp -R "npm/${prefix}-${MATRIX_PLAT}" staging/
+
+      - name: Create release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require(require('path').resolve(process.env.INPUT_ROOT_NPM_DIR, 'package.json')).version")"
+          name="${INPUT_BINARY}-${version}-${MATRIX_TARGET}"
+          mkdir -p release-staging release-input
+          cp LICENSE release-input/LICENSE
+          if [ "${MATRIX_ARCHIVE}" = "zip" ]; then
+            cp "target/${MATRIX_TARGET}/release/${INPUT_BINARY}.exe" "release-input/${INPUT_BINARY}.exe"
+            (cd release-input && 7z a "../release-staging/${name}.zip" "${INPUT_BINARY}.exe" LICENSE >/dev/null)
+            if [ "${MATRIX_TARGET}" = "x86_64-pc-windows-msvc" ] && [ "${INPUT_INCLUDE_RAW_EXE}" = "true" ]; then
+              cp "release-input/LICENSE" "release-staging/LICENSE"
+              cp "release-input/${INPUT_BINARY}.exe" "release-staging/${INPUT_BINARY}.exe"
+            fi
+          else
+            cp "target/${MATRIX_TARGET}/release/${INPUT_BINARY}" "release-input/${INPUT_BINARY}"
+            tar -czf "release-staging/${name}.tar.gz" -C release-input "${INPUT_BINARY}" LICENSE
+          fi
+
+      - name: Upload npm platform package
+        if: ${{ inputs.publish-npm }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: npm-${{ matrix.target }}
+          path: staging
+          if-no-files-found: error
+
+      - name: Upload release archive
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: binary-${{ matrix.target }}
+          path: release-staging/*
+          if-no-files-found: error
+
+  publish:
+    name: publish npm packages
+    if: ${{ always() && needs.build.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') && startsWith(github.ref, 'refs/tags/v') && inputs.publish-npm }}
+    needs: [ci, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # npm Trusted Publishing OIDC (validated against caller workflow filename)
+    env:
+      INPUT_BINARY: ${{ inputs.binary }}
+      INPUT_PACKAGE_PREFIX: ${{ inputs.package-prefix }}
+      INPUT_ROOT_NPM_DIR: ${{ inputs.root-npm-dir }}
+      INPUT_COPY_README: ${{ inputs.copy-readme-to-root-npm }}
+      INPUT_RUN_SYNC_VERSION: ${{ inputs.run-sync-version }}
+      INPUT_RUN_VERIFY_GLIBC: ${{ inputs.run-verify-glibc }}
+      INPUT_LINUX_LIBC: ${{ inputs.linux-libc }}
+
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+
+      - name: Download npm packages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: dist
+          pattern: npm-*
+          merge-multiple: true
+
+      - name: Verify staged npm packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          prefix="${INPUT_PACKAGE_PREFIX:-${INPUT_BINARY}}"
+          root_pkg="${INPUT_ROOT_NPM_DIR}/package.json"
+          version="$(node -p "require(require('path').resolve(process.argv[1])).version" "${root_pkg}")"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match package version v${version}" >&2
+            exit 1
+          fi
+          if [ "${INPUT_RUN_SYNC_VERSION}" = "true" ]; then
+            node scripts/sync-version.mjs --check
+          fi
+          if [ "${INPUT_LINUX_LIBC}" = "gnu" ] && [ "${INPUT_RUN_VERIFY_GLIBC}" = "true" ]; then
+            node scripts/verify-glibc.mjs --self-test
+          fi
+          for plat in win32-x64 win32-arm64 darwin-x64 darwin-arm64 linux-x64 linux-arm64; do
+            dir="dist/${prefix}-${plat}"
+            test -f "${dir}/package.json"
+            ext=""
+            if [[ "${plat}" == win32-* ]]; then ext=".exe"; fi
+            test -f "${dir}/bin/${INPUT_BINARY}${ext}"
+            actual="$(node -p "require(require('path').resolve(process.argv[1])).version" "${dir}/package.json")"
+            if [ "${actual}" != "${version}" ]; then
+              echo "${dir} version ${actual} != ${version}" >&2
+              exit 1
+            fi
+          done
+
+      - name: Ensure npm supports Trusted Publishing (>= 11.5.1)
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm_version="$(npm --version)"
+          echo "npm version: ${npm_version}"
+          node -e '
+            const [maj, min, pat] = process.argv[1].split(".").map(Number);
+            process.exit(maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1))) ? 0 : 1);
+          ' "${npm_version}"
+
+      - name: Publish platform and root packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          publish_one() {
+            local dir="$1"
+            local name ver out
+            name="$(node -p "require(require('path').resolve(process.argv[1], 'package.json')).name" "${dir}")"
+            ver="$(node -p "require(require('path').resolve(process.argv[1], 'package.json')).version" "${dir}")"
+            if npm view "${name}@${ver}" version >/dev/null 2>&1; then
+              echo "already published: ${name}@${ver}, skipping"
+              return 0
+            fi
+            for attempt in 1 2 3 4; do
+              if out="$(npm publish "${dir}" --provenance --access public 2>&1)"; then
+                printf '%s\n' "${out}"
+                return 0
+              fi
+              printf '%s\n' "${out}" >&2
+              if printf '%s\n' "${out}" | grep -q "You cannot publish over the previously published versions"; then
+                echo "already published: ${name}@${ver}, skipping"
+                return 0
+              fi
+              echo "attempt ${attempt} failed for ${name}@${ver}; retrying in $((attempt * 10))s..." >&2
+              sleep "$((attempt * 10))"
+            done
+            return 1
+          }
+          prefix="${INPUT_PACKAGE_PREFIX:-${INPUT_BINARY}}"
+          for dir in "dist/${prefix}-"*; do
+            chmod +x "${dir}"/bin/*
+            publish_one "${dir}"
+          done
+          if [ "${INPUT_COPY_README}" = "true" ] && [ "${INPUT_ROOT_NPM_DIR}" != "." ]; then
+            cp README.md LICENSE "${INPUT_ROOT_NPM_DIR}/"
+          fi
+          publish_one "${INPUT_ROOT_NPM_DIR}"
+
+  release:
+    name: create GitHub release
+    if: ${{ always() && needs.build.result == 'success' && (needs.ci.result == 'success' || needs.ci.result == 'skipped') && startsWith(github.ref, 'refs/tags/v') && inputs.publish-release }}
+    needs: [ci, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write # create GitHub Release and upload binaries
+      id-token: write # GitHub build provenance OIDC
+      attestations: write # publish artifact provenance attestations
+    env:
+      INPUT_RELEASE_SUMMARY: ${{ inputs.release-summary }}
+      INPUT_MACOS_X64_RUNNER: ${{ inputs.macos-x64-runner }}
+      INPUT_RUN_ROSETTA_SMOKE: ${{ inputs.run-rosetta-smoke }}
+      INPUT_LTO_WINDOWS: ${{ inputs.lto-windows }}
+      INPUT_LTO_LINUX: ${{ inputs.lto-linux }}
+      INPUT_LTO_MACOS: ${{ inputs.lto-macos }}
+
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: release-assets
+          pattern: binary-*
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd release-assets && LC_ALL=C find . -maxdepth 1 -type f -printf '%f\n' | LC_ALL=C sort | xargs -r sha256sum --) > SHA256SUMS.txt
+          mv SHA256SUMS.txt release-assets/SHA256SUMS.txt
+
+      - name: Attest build provenance
+        if: ${{ inputs.attest-provenance }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release-assets/*
+
+      - name: Prepare release notes body
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            if [ -n "${INPUT_RELEASE_SUMMARY}" ]; then
+              printf '%s\n' "${INPUT_RELEASE_SUMMARY}"
+            fi
+            notes="release-notes/${GITHUB_REF_NAME}.md"
+            if [ -f "${notes}" ]; then
+              printf '\n'
+              cat "${notes}"
+            fi
+            printf '\n---\n'
+            printf 'Build verification scope: `windows-x64`, `linux-x64`, and `darwin-arm64` smoke-tested natively. '
+            if [ "${INPUT_MACOS_X64_RUNNER}" = "macos-15-intel" ]; then
+              printf '`darwin-x64` built and smoke-tested on `macos-15-intel`. '
+            elif [ "${INPUT_RUN_ROSETTA_SMOKE}" = "true" ]; then
+              printf '`darwin-x64` cross-built on Apple Silicon (`macos-15`) and smoke-tested under Rosetta 2 (`translated_host: true`, not bare-metal Intel Mac). '
+            else
+              printf '`darwin-x64` cross-built on Apple Silicon (`macos-15`, runtime smoke skipped). '
+            fi
+            printf '`windows-arm64` and `linux-arm64` cross-compiled only in this workflow (for native ARM64 QA, see the local hybrid playbook in `BiteFoundry/.github`). '
+            printf 'LTO: windows=`%s`, linux=`%s`, macos=`%s`.\n' "${INPUT_LTO_WINDOWS}" "${INPUT_LTO_LINUX}" "${INPUT_LTO_MACOS}"
+          } > release-body.md
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          files: release-assets/*
+          generate_release_notes: true
+          body_path: release-body.md
