@@ -49,7 +49,7 @@ jobs:
       contents: write
       id-token: write
       attestations: write
-    uses: BiteFoundry/.github/.github/workflows/reusable-rust-release.yml@<40-char-sha> # v1.1.0
+    uses: BiteFoundry/.github/.github/workflows/reusable-rust-release.yml@<40-char-sha> # v1.1.1
     with:
       binary: docx
       release-summary: "Prebuilt pure ISO/IEC 29500 binary (CLI, TUI, HTTP API, MCP)."
@@ -64,6 +64,7 @@ jobs:
 - **npm Trusted Publishing & reusable workflows**: npm validates the **calling** workflow filename (`release.yml`), **not** the reusable workflow filename. Keep `release.yml` registered as the Trusted Publisher on npmjs.com, grant `id-token: write` on **both** the caller job and the reusable workflow job, and run Node `24` (npm `>= 11.5.1`).
 - **Idempotent publishing**: the workflow skips already-published platform/root versions and retries transient npm errors with linear backoff (`10s`, `20s`, `30s`, `40s`).
 - **Dry runs**: trigger via `workflow_dispatch` on a branch — `ci` and `build` run all checks and upload artifacts, while `publish` and `release` only run on `refs/tags/v*`.
+- **Artifact & cache retention**: uploaded staging artifacts expire after `retention-days: 5` (avoiding 90-day duplicate storage after GitHub Release upload), `Swatinem/rust-cache` writes only on `refs/tags/v*` or the default branch (`save-if`) so branch dry runs do not exhaust the 10 GB repo cache quota, and `docker run` containers carry `--rm --label org.bitefoundry.ephemeral=true`.
 - **Honest verification disclosure**: the generated release notes automatically append a one-line scope summary distinguishing native smoke, Rosetta 2 cross-build smoke (`translated_host: true`), and cross-compiled-only ARM64 artifacts.
 
 ### Expected repository scripts (when using default inputs)
@@ -180,7 +181,47 @@ Serialize only the lanes that share one host build slot (`macos-arm64` → `maco
   4. Move each exact path into the host's `_trash/` directory on the same volume, then purge those exact moved paths.
   5. Record actual before/after free space (bytes), logical removed sum, removed count, `skipped: []`, and retained cache keys in the release notes and a JSON closeout receipt.
 
-## 8. Security & `workflow-security` compliance
+## 8. Multi-product hygiene & zero-residue rules (shared local hosts)
+
+When 10+ products share a single local workstation pair (for example a Windows x64 host and an Apple Silicon Mac with ~65 GiB free plus a single 64 GB thin `qcow2` Windows ARM64 VM), **manual post-release cleanup is not enough** — leftover QA scratch, disposable `base-cache` trees, duplicated `CARGO_HOME` copies, and debug `test-target` directories will exhaust disk space within a handful of apps.
+
+### Three-tier storage layout
+
+Keep every shared host organized into explicit tiers instead of piling everything under one app directory:
+
+```text
+<cache-root>/
+  shared/                         # Tier 0: ONE copy shared across all apps
+    rustup/                       # toolchains (1.99.1, MSRV, etc.)
+    cargo/                        # shared CARGO_HOME (registry/index + cache + src)
+    zig/                          # zig toolchain
+    rosetta/                      # x86_64 Python & Node for Rosetta 2 QA
+    vm/win11-arm64.qcow2          # single Win11 ARM64 VM (never 1 VM per app)
+  locks/                          # host-wide exclusive locks (vm-win11, mac-host, podman-arm64)
+  apps/<app>/                     # Tier 1: isolated per app, bounded & LRU-evicted
+    src/                          # fixed clean checkout (git fetch && reset --hard)
+    rust-lanes/                   # warm release build lanes (auto-pruned to latest key/target)
+    baselines/<latest>/           # ONLY the latest signed baseline archive (~15–20 MiB/target)
+  receipts/<app>/<version>/       # permanent small records (<3 MiB: logs, *.json, .signature.json)
+  runs/<app>-<version>-<runid>/   # Tier 2: strictly ephemeral — deleted in trap EXIT / finally
+  _trash/                         # same-volume staging dir; must be empty after every purge
+```
+
+- **Tier 0 (shared fleet-wide, 1 copy total)**: never duplicate `CARGO_HOME` or `rustup` or the Win11 VM per app. Share `CARGO_HOME` across same-OS builds and default pure-Rust BiteFoundry apps to **Cloud CI** (0 bytes on local disks).
+- **Tier 1 (per-app warm release lanes, hard cap + LRU)**: retain only for actively built local-hybrid apps. Keep the published release archive only on GitHub Releases and in `baselines/<latest>/` — do **not** keep multi-gigabyte unpacked staging folders or `base-cache` directories from the "latest" release on disk. When host free space drops below its watermark (e.g. `< 20 GiB` on the Mac host), retire the least-recently-used app's `apps/<app>/rust-lanes` through `_trash/` → purge.
+- **Tier 2 (strictly ephemeral per run, deleted automatically)**: once logs, `*.result.json`, `*.cache-retention.json`, and the final archive are copied out, **always** delete `TMPDIR`/`TEMP`/`TMP`, short QA roots (`C:\t\<app>-*`, `/private/tmp/qmac-<app>-*`), disposable 2-bundle `base-cache`/`base`/`baseline`, `rust-package/`, unpacked `signed/*/` folders, and VM `C:\sbqa\run` inside `finally:` (Python) or `trap cleanup EXIT` (Bash) — **never** wait until the *next* run starts to clean the previous run's scratch. Treat debug `test-target` directories as Tier 2 disposable artifacts unless the host has ample spare disk.
+
+### Process, container, VM, and `TMPDIR` hygiene
+
+- **Per-run `TMPDIR` isolation**: point `TMPDIR`, `TEMP`, and `TMP` (and any app-specific state dir) to a dedicated per-run folder deleted on exit for **both** release lanes and ad-hoc `cargo test` runs. Never let thousands of scratch folders accumulate in OS-global `%TEMP%` or `/tmp`.
+- **Host-wide concurrency locks**: serialize shared resources with exclusive PID/start-time locks (`locks/mac-host.lock`, `locks/vm-win11.lock`, `locks/podman-arm64.lock`) so two apps cannot contend on the same Win11 VM, `CARGO_HOME`, or ephemeral TCP ports.
+- **Label-scoped Podman cleanup only**: always pass `--rm --label org.bitefoundry.ephemeral=true` to `podman run`. Prune only dangling intermediate layers (`podman image prune -f`) or containers matching `--filter label=org.bitefoundry.ephemeral=true`. **Never** run blind `podman system prune -a`, which would destroy unrelated containers/images on shared developer machines.
+- **Prevent monotonic `qcow2` VM growth**: attach the Win11 ARM64 disk with `discard=unmap,detect-zeroes=unmap` in QEMU, delete installation ISOs (e.g. `virtio-win.iso`) once drivers are installed, wipe `C:\sbqa\run` after pulling logs/archives back, and periodically run `Optimize-Volume -DriveLetter C -ReTrim -Verbose` before shutting down (or `qemu-img convert -O qcow2` offline when reclaiming several gigabytes). Always confirm the VM is powered off (`pgrep -f qemu-system-aarch64` returns nothing) after each release.
+- **Pre-flight & post-flight gates**:
+  - **Pre-flight**: abort before building if free space is below the host floor (recommended: `>= 20 GiB` Windows, `>= 15 GiB` Mac host, `>= 10 GiB` WSL2, `>= 10 GiB` inside the Win11 VM).
+  - **Post-flight**: record `trash_empty: true`, `leftover_qa_roots: 0`, `ephemeral_containers: 0`, `vm_running: false`, `skipped: []`, and `free_before_bytes -> free_after_bytes` in the run's receipt.
+
+## 9. Security & `workflow-security` compliance
 
 Every change under `.github/workflows/**` in `BiteFoundry/.github` is automatically checked by `workflow-security.yml` using `actionlint`, `pinact`, and `zizmor` (`persona: pedantic`, `min-severity: low`):
 
