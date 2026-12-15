@@ -566,16 +566,16 @@ jobs:
               cat "${notes}"
             fi
             printf '\n---\n'
-            printf 'Build verification scope: `windows-x64`, `linux-x64`, and `darwin-arm64` smoke-tested natively. '
+            printf "Build verification scope: \`windows-x64\`, \`linux-x64\`, and \`darwin-arm64\` smoke-tested natively. "
             if [ "${INPUT_MACOS_X64_RUNNER}" = "macos-15-intel" ]; then
-              printf '`darwin-x64` built and smoke-tested on `macos-15-intel`. '
+              printf "\`darwin-x64\` built and smoke-tested on \`macos-15-intel\`. "
             elif [ "${INPUT_RUN_ROSETTA_SMOKE}" = "true" ]; then
-              printf '`darwin-x64` cross-built on Apple Silicon (`macos-15`) and smoke-tested under Rosetta 2 (`translated_host: true`, not bare-metal Intel Mac). '
+              printf "\`darwin-x64\` cross-built on Apple Silicon (\`macos-15\`) and smoke-tested under Rosetta 2 (\`translated_host: true\`, not bare-metal Intel Mac). "
             else
-              printf '`darwin-x64` cross-built on Apple Silicon (`macos-15`, runtime smoke skipped). '
+              printf "\`darwin-x64\` cross-built on Apple Silicon (\`macos-15\`, runtime smoke skipped). "
             fi
-            printf '`windows-arm64` and `linux-arm64` cross-compiled only in this workflow (for native ARM64 QA, see the local hybrid playbook in `BiteFoundry/.github`). '
-            printf 'LTO: windows=`%s`, linux=`%s`, macos=`%s`.\n' "${INPUT_LTO_WINDOWS}" "${INPUT_LTO_LINUX}" "${INPUT_LTO_MACOS}"
+            printf "\`windows-arm64\` and \`linux-arm64\` cross-compiled only in this workflow (for native ARM64 QA, see the local hybrid playbook in \`BiteFoundry/.github\`). "
+            printf "LTO: windows=\`%s\`, linux=\`%s\`, macos=\`%s\`.\n" "${INPUT_LTO_WINDOWS}" "${INPUT_LTO_LINUX}" "${INPUT_LTO_MACOS}"
           } > release-body.md
 
       - name: Publish GitHub release
