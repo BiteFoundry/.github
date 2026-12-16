@@ -45,8 +45,8 @@ curl -fsSL https://bitefoundry.dev/i | sh -s all
 | **[Google Docs](https://github.com/BiteFoundry/google)** | `@bitefoundry/gdocs` | `v0.4.2` | 11 (zero-login URLs) | <img src="https://bitefoundry.dev/assets/demos/gdocs.gif" width="320" alt="Google Docs TUI Demo" /> |
 | **[Linear](https://github.com/BiteFoundry/linear)** | `@bitefoundry/linear` | `v0.6.3` | 61 (31 `--read-only`) | <img src="https://bitefoundry.dev/assets/demos/linear.gif" width="320" alt="Linear TUI Demo" /> |
 | **[WorkStack](https://github.com/BiteFoundry/workstack)** | `@bitefoundry/workstack` | `v0.4.2` | 21 (9 `--read-only`) | <img src="https://bitefoundry.dev/assets/demos/workstack.gif" width="320" alt="WorkStack TUI Demo" /> |
-| **[Spreadsheets (.xlsx)](https://github.com/BiteFoundry/xlsx)** | `@bitefoundry/xlsx` | `v0.4.1` | 43 (IronCalc + 2D charts) | <img src="https://bitefoundry.dev/assets/demos/xlsx.gif" width="320" alt="XLSX TUI Demo" /> |
-| **[Documents (.docx)](https://github.com/BiteFoundry/docx)** | `@bitefoundry/docx` | `v0.17.1` | 58 (HiDPI Pixel Studio) | <img src="https://bitefoundry.dev/assets/demos/docx.gif?v=20261213-2" width="320" alt="DOCX HiDPI Pixel Studio Demo" /> |
+| **[Spreadsheets (.xlsx)](https://github.com/BiteFoundry/xlsx)** | `@bitefoundry/xlsx` | `v0.4.2` | 43 (IronCalc + 2D charts) | <img src="https://bitefoundry.dev/assets/demos/xlsx.gif" width="320" alt="XLSX TUI Demo" /> |
+| **[Documents (.docx)](https://github.com/BiteFoundry/docx)** | `@bitefoundry/docx` | `v0.17.2` | 58 (HiDPI Pixel Studio) | <img src="https://bitefoundry.dev/assets/demos/docx.gif?v=20261213-2" width="320" alt="DOCX HiDPI Pixel Studio Demo" /> |
 | **[Presentations (.pptx)](https://github.com/BiteFoundry/pptx)** | `@bitefoundry/pptx` | `v0.6.1` | 37 (HiDPI Slide Studio) | <img src="https://bitefoundry.dev/assets/demos/pptx.gif" width="320" alt="PPTX HiDPI Slide Studio Demo" /> |
 
 ---
