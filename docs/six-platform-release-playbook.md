@@ -1,6 +1,6 @@
 # Six-Platform Rust Build, Test, and Release Playbook
 
-How BiteFoundry ships fast, reproducible, honestly verified six-platform Rust releases (`windows-x64`, `windows-arm64`, `linux-x64`, `linux-arm64`, `darwin-arm64`, `darwin-x64`) — both on **GitHub Actions** (via the shared reusable workflow in this repository) and on an optional **local hybrid workstation pair** (for multi-binary/heavy releases or avoiding hosted-runner queues).
+How BiteFoundry ships fast, reproducible, honestly verified six-platform Rust releases (`windows-x64`, `windows-arm64`, `linux-x64`, `linux-arm64`, `darwin-arm64`, `darwin-x64`) — both on **GitHub Actions** (via the shared reusable workflow in this repository) and on an optional **local hybrid workstation pair** (for multi-binary/heavy releases or avoiding hosted-runner queues). For the concise agent skill, see [`BiteFoundry/skills/skills/six-platform-rust-release/SKILL.md`](https://github.com/BiteFoundry/skills/blob/main/skills/six-platform-rust-release/SKILL.md).
 
 ## 1. Why this exists (measured bottlenecks)
 
@@ -27,7 +27,7 @@ You can combine both: use **Cloud CI** for standard releases or minor (`x.y.z` `
 
 ## 3. Cloud CI: quick adoption (`reusable-rust-release.yml`)
 
-Use the organization workflow template (`Actions → New workflow → Rust 6-Platform Release`) or copy [`workflow-templates/rust-release.yml`](../workflow-templates/rust-release.yml) into `.github/workflows/release.yml` and pin `@<40-char-sha>` (required by `pinact`).
+Use the organization workflow template (`Actions → New workflow → Rust 6-Platform Release`) or copy [`workflow-templates/rust-release.yml`](../workflow-templates/rust-release.yml) into `.github/workflows/release.yml` and replace its `@v1.2.2` placeholder with the full `@<40-char-sha>` (required by `pinact`).
 
 ```yaml
 name: Release
@@ -46,10 +46,10 @@ permissions: {}
 jobs:
   release:
     permissions:
-      contents: write
-      id-token: write
-      attestations: write
-    uses: BiteFoundry/.github/.github/workflows/reusable-rust-release.yml@<40-char-sha> # v1.1.1
+      contents: write # create GitHub Release and upload release assets
+      id-token: write # npm Trusted Publishing and GitHub build provenance OIDC
+      attestations: write # publish GitHub artifact provenance attestations
+    uses: BiteFoundry/.github/.github/workflows/reusable-rust-release.yml@c7301e4ef25c59f1fcb85a585321a4db51f67552 # v1.2.2
     with:
       binary: docx
       release-summary: "Prebuilt pure ISO/IEC 29500 binary (CLI, TUI, HTTP API, MCP)."
@@ -59,21 +59,25 @@ jobs:
 
 - **`macos-x64-runner: macos-15`** (default): cross-compiles `x86_64-apple-darwin` on Apple Silicon using the universal Xcode SDK (`SDKROOT` + `MACOSX_DEPLOYMENT_TARGET`), audits `lipo -archs` and `otool -l` `minos`, and runs `arch -x86_64` `--version`/`--help` smoke under Rosetta 2 (preinstalled on GitHub-hosted `macos-15`). Set `macos-x64-runner: macos-15-intel` for an explicit native Intel build.
 - **Per-OS LTO (`lto-windows: thin`, `lto-linux: thin`, `lto-macos: fat`)**: applied via `CARGO_PROFILE_RELEASE_LTO` without editing `Cargo.toml`, and included in the `Swatinem/rust-cache` key (`${target}-lto-${lto}`) so `thin` and `fat` caches never collide.
-- **Linux GLIBC floor (`linux-libc: gnu`, `glibc-version: "2.28"`)**: builds with `cargo-zigbuild`, checks symbols via `scripts/verify-glibc.mjs`, and smoke-tests `x86_64` in `almalinux:8`. Set `linux-libc: musl` for static musl binaries (disables GLIBC check).
-- **Multi-crate / subdirectory layouts**: set `cargo-package` (e.g. `gdocs-cli`), `package-prefix`, `root-npm-dir` (e.g. `npm/gdocs`), and `copy-readme-to-root-npm: true`.
-- **npm Trusted Publishing & reusable workflows**: npm validates the **calling** workflow filename (`release.yml`), **not** the reusable workflow filename. Keep `release.yml` registered as the Trusted Publisher on npmjs.com, grant `id-token: write` on **both** the caller job and the reusable workflow job, and run Node `24` (npm `>= 11.5.1`).
-- **Idempotent publishing**: the workflow skips already-published platform/root versions and retries transient npm errors with linear backoff (`10s`, `20s`, `30s`, `40s`).
-- **Dry runs**: trigger via `workflow_dispatch` on a branch — `ci` and `build` run all checks and upload artifacts, while `publish` and `release` only run on `refs/tags/v*`.
-- **Artifact & cache retention**: uploaded staging artifacts expire after `retention-days: 5` (avoiding 90-day duplicate storage after GitHub Release upload), `Swatinem/rust-cache` writes only on `refs/tags/v*` or the default branch (`save-if`) so branch dry runs do not exhaust the 10 GB repo cache quota, and `docker run` containers carry `--rm --label org.bitefoundry.ephemeral=true`.
+- **Linux GLIBC floor (`linux-libc: gnu`, `glibc-version: "2.28"`)**: downloads the official Zig `0.13.0` tarball directly with pinned SHA-256 verification and builds with `cargo-zigbuild` (for both `gnu` and `musl`), checks symbols via `scripts/verify-glibc.mjs`, and smoke-tests `x86_64` in `almalinux:8`. Keep `gnu` for the current 13 BiteFoundry apps (their `build-npm.mjs` rejects `musl` targets and most platform manifests specify `glibc`); set `linux-libc: musl` (disables GLIBC check) only when `build-npm.mjs` and platform manifests support `musl`, or `publish-npm: false`.
+- **Multi-crate, subdirectory & alias layouts**: set `cargo-package` (e.g. `gdocs-cli`; `-p` is appended only when non-empty, avoiding empty Bash 3.2 array expansion on macOS under `set -u`), `package-prefix`, `root-npm-dir` (e.g. `npm/gdocs`), `copy-readme-to-root-npm: true`, and `alias-binary` (e.g. `bitefoundry-onedrive` — copied into `.zip` on both Windows targets, staged as raw `<alias>.exe` only on `x86_64-pc-windows-msvc` when `include-raw-windows-exe: true`, added as a symlink in Unix `.tar.gz`, and smoke-tested on Linux `x86_64`). `binary: atlassian` also runs `ATLASSIAN_PERSONA=confluence` in the AlmaLinux 8 smoke step.
+- **Runtimes & npm Trusted Publishing**: pinned actions (`upload-artifact@v7.0.2`, `download-artifact@v8.0.2`, `action-gh-release@v3.0.6`, `checkout@v5`, `setup-node@v6`, `rust-cache@v2`) run on the Node 24 action runtime; the `build` job sets up Node `22`, while the `publish` job sets up Node `24` (requires npm `>= 11.5.1`). npm validates the **calling** workflow filename (`release.yml`), **not** the reusable workflow filename. Keep `release.yml` registered as the Trusted Publisher on npmjs.com and grant `id-token: write` on **both** the caller job and the reusable workflow job.
+- **Idempotent publishing & verification**: `build` checks tag/version match (on tags), `sync-version --check` (skipped on Windows runners), and `verify-glibc --self-test` (`gnu`, all OS) before compiling. `publish` verifies all root `package.json` `bin` entries and any `files` matching `bin/*.js` or `scripts/postinstall.mjs` exist, skips already-published platform/root versions, and runs `npm publish "./${dir}" --provenance --access public` (both platform and root; `./` prevents npm 11/12 from parsing relative paths as GitHub repo specs) for up to 4 attempts total (max 3 retries), sleeping `10s`, `20s`, `30s`, `40s` after failures.
+- **Dry runs vs tag publishing**: only a **branch** `workflow_dispatch` is a dry run — `ci` and `build` run checks (the tag-match check does not run on branches) and upload `binary-*` (plus `npm-*` when `publish-npm: true`), while `publish` and `release` are skipped. Any run on `refs/tags/v*` — including `workflow_dispatch` targeting a `v*` tag — runs `publish` (gated by `publish-npm: true`) and `release` (gated by `publish-release: true`) in parallel. Downstream `docker.yml` `workflow_run` jobs run only when the triggering `Release` event was `push`.
+- **Artifact & cache retention**: uploaded staging artifacts expire after `retention-days: 5` (avoiding 90-day duplicate storage after GitHub Release upload), `Swatinem/rust-cache` in the release `build` job writes only on `refs/tags/v*` or the default branch (`save-if`, so default-branch dispatch also saves while non-default branch dry runs do not; `reusable-rust-ci.yml`'s cache has no `save-if`), and `docker run` containers carry `--rm --label org.bitefoundry.ephemeral=true`.
 - **Honest verification disclosure**: the generated release notes automatically append a one-line scope summary distinguishing native smoke, Rosetta 2 cross-build smoke (`translated_host: true`), and cross-compiled-only ARM64 artifacts.
 
-### Expected repository scripts (when using default inputs)
+### Expected repository scripts & files (`v1.2.2`)
 
 | Script | Used by | Disable flag |
 | --- | --- | --- |
-| `scripts/sync-version.mjs --check` | `ci` + `publish` | `post-check: none`, `run-sync-version: false` |
-| `scripts/verify-glibc.mjs <bin> --max <ver>` and `--self-test` | `build` (Linux `gnu`) + `publish` | `run-verify-glibc: false` |
-| `scripts/build-npm.mjs --target <triple>` | `build` (stages `npm/<prefix>-<plat>/`) | `publish-npm: false` |
+| `scripts/sync-version.mjs --check` | `ci` (`post-check: sync-version`), non-Windows `build`, `publish` | `post-check: none`, `run-sync-version: false` (`build`/`publish`) |
+| `scripts/verify-glibc.mjs --self-test` | All OS `build` and `publish` when `linux-libc: gnu` | `run-verify-glibc: false` |
+| `scripts/verify-glibc.mjs <bin> --max <ver>` | Linux `build` when `linux-libc: gnu` | `run-verify-glibc: false` |
+| `scripts/build-npm.mjs --target <triple>` | `build` when `publish-npm: true` (including branch dry runs) | `publish-npm: false` |
+| `tests/npm-launcher.test.mjs` | `publish` (mandatory for `obsidian`/`workstack`; run if present for others) | `publish-npm: false` |
+
+`${root-npm-dir}/package.json` (`version`) is required even when `publish-npm: false` (read in `build` pre-checks and archive naming), alongside `Cargo.lock`, repo-root `LICENSE`, `rust-toolchain.toml`, and `[profile.ci]` (when `run-ci: true` and `ci-profile: ci`).
 
 ## 4. Local Hybrid Pipeline (Approach B)
 
