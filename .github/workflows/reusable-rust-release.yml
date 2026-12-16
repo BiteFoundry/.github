@@ -249,7 +249,7 @@ jobs:
             echo "tag ${GITHUB_REF_NAME} does not match package version v${version}" >&2
             exit 1
           fi
-          if [ "${INPUT_RUN_SYNC_VERSION}" = "true" ]; then
+          if [ "${INPUT_RUN_SYNC_VERSION}" = "true" ] && [ "${RUNNER_OS}" != "Windows" ]; then
             node scripts/sync-version.mjs --check
           fi
           if [ "${INPUT_LINUX_LIBC}" = "gnu" ] && [ "${INPUT_RUN_VERIFY_GLIBC}" = "true" ]; then
