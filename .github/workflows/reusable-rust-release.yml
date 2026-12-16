@@ -298,10 +298,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          pkg_args=()
-          if [ -n "${INPUT_CARGO_PACKAGE}" ]; then
-            pkg_args=(-p "${INPUT_CARGO_PACKAGE}")
-          fi
           prefix_cmd=(cargo)
           if [ "${INPUT_USE_AUDITABLE}" = "true" ]; then
             prefix_cmd=(cargo auditable)
@@ -316,10 +312,14 @@ jobs:
             if [ "${INPUT_LINUX_LIBC}" = "gnu" ]; then
               target_arg="${MATRIX_TARGET}.${INPUT_GLIBC_VERSION}"
             fi
-            "${prefix_cmd[@]}" zigbuild --release --locked "${pkg_args[@]}" --target "${target_arg}"
+            build_cmd=("${prefix_cmd[@]}" zigbuild --release --locked --target "${target_arg}")
           else
-            "${prefix_cmd[@]}" build --release --locked "${pkg_args[@]}" --target "${MATRIX_TARGET}"
+            build_cmd=("${prefix_cmd[@]}" build --release --locked --target "${MATRIX_TARGET}")
           fi
+          if [ -n "${INPUT_CARGO_PACKAGE}" ]; then
+            build_cmd+=(-p "${INPUT_CARGO_PACKAGE}")
+          fi
+          "${build_cmd[@]}"
 
       - name: Verify Linux GLIBC ceiling
         if: ${{ runner.os == 'Linux' && inputs.linux-libc == 'gnu' && inputs.run-verify-glibc }}

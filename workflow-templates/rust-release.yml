@@ -20,8 +20,8 @@ jobs:
       contents: write # create GitHub Release and upload release assets
       id-token: write # npm Trusted Publishing and GitHub build provenance OIDC
       attestations: write # publish GitHub artifact provenance attestations
-    # Pin to the 40-character commit SHA of the desired BiteFoundry/.github release tag (e.g. v1.2.1).
-    uses: BiteFoundry/.github/.github/workflows/reusable-rust-release.yml@v1.2.1
+    # Pin to the 40-character commit SHA of the desired BiteFoundry/.github release tag (e.g. v1.2.2).
+    uses: BiteFoundry/.github/.github/workflows/reusable-rust-release.yml@v1.2.2
     with:
       binary: my-app
       # cargo-package: my-app-cli        # Uncomment for multi-crate workspaces
