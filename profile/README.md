@@ -3,27 +3,27 @@
 **Your Workplace & AI Agents, in the Terminal.**  
 [bitefoundry.dev](https://bitefoundry.dev) · [StackBite](https://bitefoundry.dev/stackbite) · [Homebrew Tap](https://github.com/BiteFoundry/homebrew-tap) · [npm (@bitefoundry)](https://www.npmjs.com/org/bitefoundry) · [hello@bitefoundry.dev](mailto:hello@bitefoundry.dev)
 
-BiteFoundry builds lightweight terminal clients, Model Context Protocol (MCP) servers, and multi-agent workspace software for engineering teams: **StackBite** (multi-agent terminal workspace for persistent Rooms, Seats, and remote Linux capsules) paired with **thirteen standalone Rust CLI / TUI / HTTP / MCP apps** (`5.4–17.1 MiB` each, `158.1 MiB` combined on Windows x64, **391 MCP tools** — 393 on Windows — over both stdio and stateless Streamable HTTP `POST /mcp`, **4,201 passing Rust tests**, local SQLite WAL + FTS5 offline search, and borderless Modern TUI v2 + HiDPI pixel-rendered office studios powered by [`bitefoundry-kit`](https://github.com/BiteFoundry/bitefoundry-kit) and [`bitefoundry-ooxml`](https://github.com/BiteFoundry/bitefoundry-ooxml)).
+BiteFoundry builds lightweight terminal clients, Model Context Protocol (MCP) servers, and multi-agent workspace software for engineering teams: **StackBite** (multi-agent terminal workspace for persistent Rooms, per-Seat multi-tab file viewers, detached PTY shim handoff, and remote Linux capsules) paired with **fourteen standalone Rust CLI / TUI / HTTP / MCP apps** (`5.4–17.8 MiB` each, `~173 MiB` combined on Windows x64, **396 MCP tools** — 398 on Windows — across stdio and stateless Streamable HTTP `POST /mcp`, **4,928 passing Rust tests**, local SQLite WAL + FTS5 offline search, and borderless Modern TUI v2 + HiDPI pixel-rendered office studios & live CDP HTML preview powered by [`bitefoundry-kit`](https://github.com/BiteFoundry/bitefoundry-kit) and [`bitefoundry-ooxml`](https://github.com/BiteFoundry/bitefoundry-ooxml)).
 
 ---
 
-## Control Plane · [StackBite v0.8.2](https://github.com/BiteFoundry/stackbite)
+## Control Plane · [StackBite v0.10.0](https://github.com/BiteFoundry/stackbite) · [Release](https://github.com/Shinick-Han/stackbite/releases/tag/v0.10.0)
 
-Coordinate Claude Code, Codex, Cursor, OpenCode, AGY, and Grok across persistent Rooms, split panes, bounded Files previews, and verified Linux SSH runtime capsules.
+Coordinate Claude Code, Codex, Cursor, OpenCode, AGY, and Grok across persistent Rooms, per-Seat multi-tab file viewers, split panes, detached PTY shim handoff, and verified Linux SSH runtime capsules.
 
 ```sh
 npm install --global stackbite@latest && stackbite setup
 ```
 
-![StackBite v0.8.2 TUI Demo](https://raw.githubusercontent.com/BiteFoundry/stackbite/main/assets/demo.gif)
+![StackBite TUI Demo](https://raw.githubusercontent.com/BiteFoundry/stackbite/main/assets/demo.gif)
 
 ---
 
-## Thirteen Standalone Rust Workplace Apps (TUI · --json CLI · HTTP + POST /mcp · stdio MCP)
+## Fourteen Standalone Rust Workplace Apps (TUI · --json CLI · HTTP + POST /mcp · stdio MCP)
 
 ```sh
 # npm (Windows, macOS, Linux)
-npm i -g @bitefoundry/teams @bitefoundry/outlook @bitefoundry/onenote @bitefoundry/sharepoint @bitefoundry/atlassian @bitefoundry/notion @bitefoundry/obsidian @bitefoundry/gdocs @bitefoundry/linear @bitefoundry/workstack @bitefoundry/xlsx @bitefoundry/docx @bitefoundry/pptx
+npm i -g @bitefoundry/teams @bitefoundry/outlook @bitefoundry/onenote @bitefoundry/sharepoint @bitefoundry/atlassian @bitefoundry/notion @bitefoundry/obsidian @bitefoundry/gdocs @bitefoundry/linear @bitefoundry/workstack @bitefoundry/xlsx @bitefoundry/docx @bitefoundry/pptx @bitefoundry/preview
 
 # Homebrew (macOS & Linux)
 brew install bitefoundry/tap/teams bitefoundry/tap/outlook bitefoundry/tap/onenote bitefoundry/tap/sharepoint bitefoundry/tap/atlassian bitefoundry/tap/notion bitefoundry/tap/obsidian bitefoundry/tap/gdocs bitefoundry/tap/linear bitefoundry/tap/workstack bitefoundry/tap/xlsx bitefoundry/tap/docx bitefoundry/tap/pptx
@@ -45,9 +45,10 @@ curl -fsSL https://bitefoundry.dev/i | sh -s all
 | **[Google Docs](https://github.com/BiteFoundry/google)** | `@bitefoundry/gdocs` | `v0.4.2` | 11 (zero-login URLs) | <img src="https://bitefoundry.dev/assets/demos/gdocs.gif" width="320" alt="Google Docs TUI Demo" /> |
 | **[Linear](https://github.com/BiteFoundry/linear)** | `@bitefoundry/linear` | `v0.6.3` | 61 (31 `--read-only`) | <img src="https://bitefoundry.dev/assets/demos/linear.gif" width="320" alt="Linear TUI Demo" /> |
 | **[WorkStack](https://github.com/BiteFoundry/workstack)** | `@bitefoundry/workstack` | `v0.4.2` | 21 (9 `--read-only`) | <img src="https://bitefoundry.dev/assets/demos/workstack.gif" width="320" alt="WorkStack TUI Demo" /> |
-| **[Spreadsheets (.xlsx)](https://github.com/BiteFoundry/xlsx)** | `@bitefoundry/xlsx` | `v0.4.2` | 43 (IronCalc + 2D charts) | <img src="https://bitefoundry.dev/assets/demos/xlsx.gif" width="320" alt="XLSX TUI Demo" /> |
-| **[Documents (.docx)](https://github.com/BiteFoundry/docx)** | `@bitefoundry/docx` | `v0.17.2` | 58 (HiDPI Pixel Studio) | <img src="https://bitefoundry.dev/assets/demos/docx.gif?v=20261213-2" width="320" alt="DOCX HiDPI Pixel Studio Demo" /> |
+| **[Spreadsheets (.xlsx)](https://github.com/BiteFoundry/xlsx)** | `@bitefoundry/xlsx` | `v0.5.0` | 43 (IronCalc + 2D charts) | <img src="https://bitefoundry.dev/assets/demos/xlsx.gif" width="320" alt="XLSX TUI Demo" /> |
+| **[Documents (.docx)](https://github.com/BiteFoundry/docx)** | `@bitefoundry/docx` | `v0.18.0` | 58 (HiDPI Pixel Studio) | <img src="https://bitefoundry.dev/assets/demos/docx.gif?v=20261213-2" width="320" alt="DOCX HiDPI Pixel Studio Demo" /> |
 | **[Presentations (.pptx)](https://github.com/BiteFoundry/pptx)** | `@bitefoundry/pptx` | `v0.6.1` | 37 (HiDPI Slide Studio) | <img src="https://bitefoundry.dev/assets/demos/pptx.gif" width="320" alt="PPTX HiDPI Slide Studio Demo" /> |
+| **[Preview](https://github.com/BiteFoundry/preview)** | `@bitefoundry/preview` | `v0.3.0` | 5 (read-only stdio MCP) | <img src="https://bitefoundry.dev/assets/demos/preview.gif" width="320" alt="Preview TUI Demo" /> |
 
 ---
 
