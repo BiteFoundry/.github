@@ -409,6 +409,9 @@ jobs:
           name="${INPUT_BINARY}-${version}-${MATRIX_TARGET}"
           mkdir -p release-staging release-input
           cp LICENSE release-input/LICENSE
+          if [ -f THIRD_PARTY_NOTICES.md ]; then
+            cp THIRD_PARTY_NOTICES.md release-input/
+          fi
           if [ "${MATRIX_ARCHIVE}" = "zip" ]; then
             cp "target/${MATRIX_TARGET}/release/${INPUT_BINARY}.exe" "release-input/${INPUT_BINARY}.exe"
             zip_files=("${INPUT_BINARY}.exe" LICENSE)
@@ -416,9 +419,15 @@ jobs:
               cp "target/${MATRIX_TARGET}/release/${INPUT_BINARY}.exe" "release-input/${INPUT_ALIAS_BINARY}.exe"
               zip_files=("${INPUT_BINARY}.exe" "${INPUT_ALIAS_BINARY}.exe" LICENSE)
             fi
+            if [ -f THIRD_PARTY_NOTICES.md ]; then
+              zip_files+=("THIRD_PARTY_NOTICES.md")
+            fi
             (cd release-input && 7z a "../release-staging/${name}.zip" "${zip_files[@]}" >/dev/null)
             if [ "${MATRIX_TARGET}" = "x86_64-pc-windows-msvc" ] && [ "${INPUT_INCLUDE_RAW_EXE}" = "true" ]; then
               cp "release-input/LICENSE" "release-staging/LICENSE"
+              if [ -f THIRD_PARTY_NOTICES.md ]; then
+                cp THIRD_PARTY_NOTICES.md release-staging/
+              fi
               cp "release-input/${INPUT_BINARY}.exe" "release-staging/${INPUT_BINARY}.exe"
               if [ -n "${INPUT_ALIAS_BINARY}" ]; then
                 cp "release-input/${INPUT_ALIAS_BINARY}.exe" "release-staging/${INPUT_ALIAS_BINARY}.exe"
@@ -430,6 +439,9 @@ jobs:
             if [ -n "${INPUT_ALIAS_BINARY}" ]; then
               ln -sf "${INPUT_BINARY}" "release-input/${INPUT_ALIAS_BINARY}"
               tar_files=(LICENSE "${INPUT_BINARY}" "${INPUT_ALIAS_BINARY}")
+            fi
+            if [ -f THIRD_PARTY_NOTICES.md ]; then
+              tar_files+=("THIRD_PARTY_NOTICES.md")
             fi
             tar -czf "release-staging/${name}.tar.gz" -C release-input "${tar_files[@]}"
           fi
@@ -584,6 +596,9 @@ jobs:
           done
           if [ "${INPUT_COPY_README}" = "true" ] && [ "${INPUT_ROOT_NPM_DIR}" != "." ]; then
             cp README.md LICENSE "${INPUT_ROOT_NPM_DIR}/"
+            if [ -f THIRD_PARTY_NOTICES.md ]; then
+              cp THIRD_PARTY_NOTICES.md "${INPUT_ROOT_NPM_DIR}/"
+            fi
           fi
           publish_one "${INPUT_ROOT_NPM_DIR}"
 
