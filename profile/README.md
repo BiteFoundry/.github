@@ -35,13 +35,13 @@ curl -fsSL https://bitefoundry.dev/i | sh -s all
 
 | App | Package | Latest | MCP Tools (stdio & HTTP `/mcp`) | Preview |
 | :--- | :--- | :---: | :---: | :--- |
-| **[Teams](https://github.com/BiteFoundry/teams)** | `@bitefoundry/teams` | `v0.14.2` | 16 (Glama Grade A) | <img src="https://raw.githubusercontent.com/BiteFoundry/teams/master/assets/demo.gif" width="320" alt="Teams TUI Demo" /> |
-| **[Outlook](https://github.com/BiteFoundry/outlook)** | `@bitefoundry/outlook` | `v0.9.1` | 26 | <img src="https://raw.githubusercontent.com/BiteFoundry/outlook/master/assets/demo.gif" width="320" alt="Outlook TUI Demo" /> |
-| **[OneNote](https://github.com/BiteFoundry/onenote)** | `@bitefoundry/onenote` | `v0.8.2` | 18 (20 on Win) | <img src="https://raw.githubusercontent.com/BiteFoundry/onenote/master/assets/demo.gif" width="320" alt="OneNote TUI Demo" /> |
-| **[SharePoint & OneDrive](https://github.com/BiteFoundry/sharepoint)** | `@bitefoundry/sharepoint` | `v0.8.2` | 20 | <img src="https://raw.githubusercontent.com/BiteFoundry/sharepoint/master/assets/demo.gif" width="320" alt="SharePoint TUI Demo" /> |
-| **[Jira & Confluence](https://github.com/BiteFoundry/atlassian)** | `@bitefoundry/atlassian` | `v0.12.2` | 37 (15 `--read-only`) | <img src="https://raw.githubusercontent.com/BiteFoundry/atlassian/master/assets/demo.gif" width="320" alt="Atlassian TUI Demo" /> |
-| **[Notion](https://github.com/BiteFoundry/notion)** | `@bitefoundry/notion` | `v0.8.2` | 22 | <img src="https://raw.githubusercontent.com/BiteFoundry/notion/master/assets/demo.gif" width="320" alt="Notion TUI Demo" /> |
-| **[Obsidian](https://github.com/BiteFoundry/obsidian)** | `@bitefoundry/obsidian` | `v0.9.1` | 21 (`1.01 ms` search @ 16k) | <img src="https://raw.githubusercontent.com/BiteFoundry/obsidian/master/assets/demo.gif" width="320" alt="Obsidian TUI Demo" /> |
+| **[Teams](https://github.com/BiteFoundry/teams)** | `@bitefoundry/teams` | `v0.14.2` | 16 (Glama Grade A) | <img src="https://bitefoundry.dev/assets/demos/teams.gif" width="320" alt="Teams TUI Demo" /> |
+| **[Outlook](https://github.com/BiteFoundry/outlook)** | `@bitefoundry/outlook` | `v0.9.1` | 26 | <img src="https://bitefoundry.dev/assets/demos/outlook.gif" width="320" alt="Outlook TUI Demo" /> |
+| **[OneNote](https://github.com/BiteFoundry/onenote)** | `@bitefoundry/onenote` | `v0.8.2` | 18 (20 on Win) | <img src="https://bitefoundry.dev/assets/demos/onenote.gif" width="320" alt="OneNote TUI Demo" /> |
+| **[SharePoint & OneDrive](https://github.com/BiteFoundry/sharepoint)** | `@bitefoundry/sharepoint` | `v0.8.2` | 20 | <img src="https://bitefoundry.dev/assets/demos/sharepoint.gif" width="320" alt="SharePoint TUI Demo" /> |
+| **[Jira & Confluence](https://github.com/BiteFoundry/atlassian)** | `@bitefoundry/atlassian` | `v0.12.2` | 37 (15 `--read-only`) | <img src="https://bitefoundry.dev/assets/demos/atlassian.gif" width="320" alt="Atlassian TUI Demo" /> |
+| **[Notion](https://github.com/BiteFoundry/notion)** | `@bitefoundry/notion` | `v0.8.2` | 22 | <img src="https://bitefoundry.dev/assets/demos/notion.gif" width="320" alt="Notion TUI Demo" /> |
+| **[Obsidian](https://github.com/BiteFoundry/obsidian)** | `@bitefoundry/obsidian` | `v0.9.1` | 21 (`1.01 ms` search @ 16k) | <img src="https://bitefoundry.dev/assets/demos/obsidian.gif" width="320" alt="Obsidian TUI Demo" /> |
 | **[Google Docs](https://github.com/BiteFoundry/google)** | `@bitefoundry/gdocs` | `v0.4.2` | 11 (zero-login URLs) | <img src="https://bitefoundry.dev/assets/demos/gdocs.gif" width="320" alt="Google Docs TUI Demo" /> |
 | **[Linear](https://github.com/BiteFoundry/linear)** | `@bitefoundry/linear` | `v0.6.3` | 61 (31 `--read-only`) | <img src="https://bitefoundry.dev/assets/demos/linear.gif" width="320" alt="Linear TUI Demo" /> |
 | **[WorkStack](https://github.com/BiteFoundry/workstack)** | `@bitefoundry/workstack` | `v0.4.2` | 21 (9 `--read-only`) | <img src="https://bitefoundry.dev/assets/demos/workstack.gif" width="320" alt="WorkStack TUI Demo" /> |
